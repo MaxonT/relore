@@ -454,6 +454,7 @@ def _derive(args: argparse.Namespace) -> int:
     to stop.
     """
     from relore.ingest.index_thread import THREAD_HEAD_TYPES, derive_thread
+    from relore.store import repository as repo_layer
     from relore.store.schema import raw_objects
 
     engine = _engine()
@@ -466,6 +467,8 @@ def _derive(args: argparse.Namespace) -> int:
         orphans = len(staged - heads)
     if not numbers:
         print(f"nothing staged for {args.repo}")
+        with engine.begin() as conn:
+            repo_layer.touch_pass(conn, args.repo, "derive", ok=True)
         return 0
     wrote = signals = skipped = 0
     for number in numbers:
@@ -491,6 +494,9 @@ def _derive(args: argparse.Namespace) -> int:
             "issue or pull request (deleted or transferred upstream after the comment "
             "walk saw them; `relored sweep` prunes them)"
         )
+    if not args.number:
+        with engine.begin() as conn:
+            repo_layer.touch_pass(conn, args.repo, "derive", ok=True)
     return 0
 
 
